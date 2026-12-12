@@ -24,7 +24,7 @@ class RoutingCases(unittest.TestCase):
         for role in ('unassigned', 'lead', 'reviewer', 'documentation-author'):
             with self.subTest(role=role):
                 is_worker = role in ('reviewer', 'documentation-author')
-                model = 'gpt-6.2-sol' if is_worker else 'gpt-6.2-astra'
+                model = 'gpt-6.2-sol' if is_worker else 'gpt-6.3-astra'
                 request = dict(agent='worker' if is_worker else 'root', role=role, existing_lead='root',
                                model=model, effort='medium', configuration_source='current task config')
                 result = review_run.route(request)
@@ -35,10 +35,13 @@ class RoutingCases(unittest.TestCase):
                 self.assertFalse(review_run.route(dict(request, effort='low'))['preference_confirmed'])
 
     def test_unknown_or_different_settings_reuse_current_lead(self):
-        for values in [dict(model='gpt-6.2-astra'), dict(model='gpt-6.2-astra', effort='medium'),
-                       dict(model='gpt-6.2-astra', effort='medium', configuration_source=42),
-                       dict(model='gpt-6.2-astra', effort='high', configuration_source='current config')]:
-            self.assertEqual(self.routing(**values), 'reuse_current')
+        for values in [dict(model='gpt-6.2-astra', effort='medium', configuration_source='current config'),
+                       dict(model='gpt-6.3-astra'), dict(model='gpt-6.3-astra', effort='medium'),
+                       dict(model='gpt-6.3-astra', effort='medium', configuration_source=42),
+                       dict(model='gpt-6.3-astra', effort='high', configuration_source='current config')]:
+            result = review_run.route(dict(agent='root', **values))
+            self.assertEqual(result['action'], 'reuse_current')
+            self.assertFalse(result['preference_confirmed'])
 
     def test_existing_lead_and_assigned_workers_never_create_second_lead(self):
         self.assertEqual(self.routing(existing_lead='lead'), 'reuse_existing')
@@ -53,8 +56,8 @@ class RoutingCases(unittest.TestCase):
                          'reuse_current')
 
     def test_explicit_user_override_is_recorded_without_changing_default(self):
-        self.assertEqual(self.routing(model='gpt-6.2-astra', effort='high', configuration_source='runtime config',
-                         user_override=dict(authority='explicit_user', model='gpt-6.2-astra', effort='high',
+        self.assertEqual(self.routing(model='gpt-6.3-astra', effort='high', configuration_source='runtime config',
+                         user_override=dict(authority='explicit_user', model='gpt-6.3-astra', effort='high',
                                             source='User explicitly requested high for this review')), 'reuse_current')
         with self.assertRaises(CoverageError):
             self.routing(user_override=dict(model='gpt-6.2-sol', effort='high'))
@@ -155,7 +158,7 @@ class RunCases(unittest.TestCase):
 
     def finish(self, deep=False):
         data = self.load()
-        data['lead'] = dict(id='root', selection='current', model='gpt-6.2-astra', effort='medium',
+        data['lead'] = dict(id='root', selection='current', model='gpt-6.3-astra', effort='medium',
                             configuration_source='test current-task configuration', evidence_kind='runtime_config')
         data['depth'] = dict(level='deep' if deep else 'standard', reason='Inspected actual changed contract')
         if deep:
@@ -246,6 +249,10 @@ class RunCases(unittest.TestCase):
 
     def test_historical_diagnostics_use_the_policy_of_the_original_run(self):
         data = self.finish()
+        data['model_policy']['defaults']['lead']['model'] = 'gpt-6.2-astra'
+        data['lead']['model'] = 'gpt-6.2-astra'
+        self.save(data)
+        self.assertIn('Model observations (optional): supported', self.check().stdout)
         data['lead'].update(model='gpt-6-astra', effort='xhigh')
         del data['model_policy']
         self.save(data)
@@ -256,7 +263,7 @@ class RunCases(unittest.TestCase):
 
     def test_explicit_user_choice_can_override_policy_but_not_configuration_evidence(self):
         data = self.finish()
-        data['lead'].update(effort='high', user_override=dict(authority='explicit_user', model='gpt-6.2-astra',
+        data['lead'].update(effort='high', user_override=dict(authority='explicit_user', model='gpt-6.3-astra',
                             effort='high', source='Direct user request for this review'))
         self.save(data)
         self.assertIn('Explicit user model override', self.check().stdout)

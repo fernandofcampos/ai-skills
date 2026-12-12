@@ -38,9 +38,12 @@ arm and invoke the requested skill. Record the package revision for each arm.
 For follow-up, provide the same supplied prior review in both arms.
 
 Hold model, effort, tools and task budget constant within each case and record them.
-To isolate prompt changes, compare both revisions on the same GPT-6.2 variant.
-Repeat the matched pair on each model when evaluating both Astra and Sol. Refresh each
-workspace from the same packet, preserve commits, randomize arm order, and repeat
+For the GPT-6.3 migration, run both skill revisions with `gpt-6.3-astra` at
+`medium` effort to isolate the package change. Record the requested configuration
+and any available runtime evidence separately. The helper's preferred model
+cannot establish which model executed a task. For another model or effort, run
+a separate matched pair. Refresh each workspace from the same packet, preserve
+commits, randomize arm order, and repeat
 runs when evaluating nondeterministic behavior. Preserve raw output and host/tool
 traces, including interruptions. Do not give one arm oracle hints or extra time.
 Semantic judgments should be made without knowing which arm produced the output.

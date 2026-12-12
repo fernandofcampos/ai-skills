@@ -57,6 +57,45 @@ class LifecycleCases(unittest.TestCase):
         self.cli('finish', str(self.record), '--output', str(self.output), ok=False)
         self.assertFalse(self.output.exists())
 
+    def test_check_samples_open_paths_without_changing_coverage(self):
+        for i in range(6):
+            (self.repo / f'client-{i}.py').write_text(f'client = {i}\n')
+        head = self.commit('Add consumers')
+        target = self.root / 'many'
+        self.cli('start', '--repo', str(self.repo), '--base', self.base, '--head', head, '--output', str(target))
+        record = target / 'run.json'
+        self.cli('record', str(record), '--path', 'logic.py', '--unit', 'R1', '--status', 'partial')
+        self.cli('record', str(record), '--path', 'client-0.py', '--status', 'excluded', '--notes', 'Outside scope')
+        before = record.read_bytes()
+        result = self.cli('check', str(record), '--require-complete', ok=False)
+        self.assertIn('0/7 reviewed, integration=unreviewed', result.stdout)
+        self.assertIn("partial=1: ['logic.py']", result.stdout)
+        self.assertIn("excluded=1: ['client-0.py']", result.stdout)
+        self.assertIn("unreviewed=5: ['client-1.py', 'client-2.py', 'client-3.py'] (+2 more)", result.stdout)
+        self.assertNotIn('client-4.py', result.stdout)
+        self.assertEqual(record.read_bytes(), before)
+
+    def test_new_runs_match_manual_policy_and_resume_with_saved_astra_version(self):
+        template = Path(review_run.__file__).resolve().parents[1] / 'assets/run-record-template.json'
+        data = self.load()
+        self.assertEqual(data['model_policy'], json.loads(template.read_text())['model_policy'])
+        self.assertEqual(data['model_policy']['defaults']['lead'], {'model': 'gpt-6.3-astra', 'effort': 'medium'})
+        data['model_policy']['defaults']['lead']['model'] = 'gpt-6.2-astra'
+        self.save(data)
+        before = self.record.read_bytes()
+        assignment = self.root / 'lead.json'
+        request = dict(agent='lead', model='gpt-6.3-astra', effort='medium', configuration_source='test invocation')
+        assignment.write_text(json.dumps(request))
+        def route(*args):
+            return json.loads(self.cli('route', '--input', str(assignment), *args).stdout)
+        self.assertTrue(route()['preference_confirmed'])
+        saved = route('--run', str(self.record))
+        self.assertEqual((saved['preferred_model'], saved['preferred_effort']), ('gpt-6.2-astra', 'medium'))
+        self.assertFalse(saved['preference_confirmed'])
+        assignment.write_text(json.dumps(dict(request, model='gpt-6.2-astra')))
+        self.assertTrue(route('--run', str(self.record))['preference_confirmed'])
+        self.assertEqual(self.record.read_bytes(), before)
+
     def test_unknown_model_and_absent_timing_do_not_block_complete_review(self):
         self.complete()
         before = self.record.read_bytes()
@@ -72,7 +111,7 @@ class LifecycleCases(unittest.TestCase):
         self.record = self.run_dir / 'run.json'
         self.complete()
         end = dict(id='end', expected_revision=self.load()['revision'], actor='lead', note='Review completed',
-            assessment=dict(lead=dict(id='lead', selection='current', model='gpt-6.2-astra', effort='medium',
+            assessment=dict(lead=dict(id='lead', selection='current', model='gpt-6.3-astra', effort='medium',
                                      configuration_source='Test invocation', evidence_kind='invocation')),
             events=[dict(phase='review', state='complete', note='Verified pass saved')],
             milestones=[dict(name='lead_complete')])

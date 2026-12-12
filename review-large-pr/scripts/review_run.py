@@ -7,6 +7,7 @@ attest a backend model, certify reasoning, contact services or execute tests.
 import argparse
 from datetime import datetime, timezone
 import hashlib
+from itertools import islice
 import json
 from pathlib import Path
 import sys
@@ -271,10 +272,19 @@ def inspect_run(data, path, require_complete=False, at=None, require_diagnostics
         snap = c.get('snapshot')
         if not isinstance(snap, dict) or not isinstance(record, dict) or record.get('snapshot') != snap:
             raise CoverageError('Run/coverage snapshot mismatch; preserve this run and reassess a new snapshot.')
-        _, _, complete, _ = validate_record(record, SimpleNamespace(record=str(p),
+        counts, integration, complete, size = validate_record(record, SimpleNamespace(record=str(p),
             repo=snap.get('repo_root'), base=snap.get('target_base'), head=snap.get('head')))
+        print(f'Coverage {ident}: {counts["reviewed"]}/{size} reviewed, integration={integration}.')
         if not complete:
             pending.append(f'coverage incomplete: {ident}')
+            # Show a bounded sample for resumption without dumping the checkpoint history.
+            for status in ('partial', 'unreviewed', 'excluded'):
+                if counts[status]:
+                    paths = (row['path'] for row in record['files'] if row['status'] == status)
+                    sample = list(islice(paths, 3))
+                    remaining = counts[status] - len(sample)
+                    more = f' (+{remaining} more)' if remaining else ''
+                    print(f'  {status}={counts[status]}: {sample!r}{more}')
         for warning in audit_evidence(record):
             warnings.append(f'{ident}: {warning}')
     if data['schema_version'] == 2:

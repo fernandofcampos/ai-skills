@@ -21,6 +21,15 @@ Refresh remote PR metadata separately. Working-tree changes are not included.
 For a changed source snapshot, start a new folder and explicitly reassess earlier
 evidence. For an in-progress unchanged snapshot, continue the existing run.
 
+```bash
+python3 <skill-dir>/scripts/review_run.py check <review-folder>/run.json
+```
+
+For each repository, `check` shows reviewed and total paths, integration status,
+and up to three examples per remaining status. Use the embedded inventory for the
+full list. Revisit the relevant evidence and [refresh criteria](review-completion.md#resume-after-changes-and-deliver-a-verdict)
+before carrying conclusions forward. A structural pass can still have open work.
+
 ## Assess actual work
 
 After inspecting the change and relevant consumers, record depth and validation

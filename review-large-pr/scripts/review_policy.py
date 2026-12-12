@@ -14,7 +14,7 @@ LEGACY_DEFAULTS = {
 }
 
 DEFAULTS = {
-    'lead': {'model': 'gpt-6.2-astra', 'effort': 'medium'},
+    'lead': {'model': 'gpt-6.3-astra', 'effort': 'medium'},
     'reviewer': {'model': 'gpt-6.2-sol', 'effort': 'medium'},
     'documentation_author': {'model': 'gpt-6.2-sol', 'effort': 'medium'},
 }
