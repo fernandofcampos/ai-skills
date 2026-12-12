@@ -18,8 +18,8 @@ replace it with observed configuration, never copy it as execution evidence:
 {
   "agent": "/root",
   "role": "unassigned",
-  "model": "gpt-6.2-astra",
-  "effort": "medium",
+  "model": "gpt-6.3-astra",
+  "effort": "high",
   "configuration_source": "current task runtime configuration",
   "can_delegate": true
 }

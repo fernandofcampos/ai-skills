@@ -1,38 +1,38 @@
 ---
 name: review-large-pr
-description: Review a complex or cross-component pull request, perform an explicitly requested deep review, or resume either at a new revision. Use when findings need whole-change reasoning and traceable coverage. Routine small PRs can use ordinary review.
+description: Review a large or complex PR, perform a requested deep review, or resume one after code or requirements change. Use ordinary review for routine small PRs.
 ---
 
 # Review a large PR
 
-Deliver impact-ranked findings, a verdict scoped to the inspected revisions, and a portable evidence record. Review the submitted change as one unit. Keep source edits and publication within the user's authorization.
+Identify regressions across the whole change. Deliver impact-ranked findings, a verdict for the inspected revisions and a portable evidence record. Keep source read-only and review local unless authorized otherwise.
 
-## Choose the starting point
+**Assigned reviewer** — Investigate only your question at the supplied revisions. Return paths, symbols, evidence, conclusions and gaps to the lead. Leave the canonical record and verdict to that lead.
 
-- **Assigned reviewer.** Investigate the assigned contract at the supplied revisions. Return paths, evidence, conclusions and gaps to the lead. The lead owns the canonical run and integration verdict.
-- **Follow-up.** Open the prior record first. Refresh the code comparison and accepted criteria, even at an unchanged head. Preserve the prior verdict, reopen affected paths and consumers, and explain why each retained conclusion still applies. Use a new inventory for changed revisions. [Resuming a review](references/review-completion.md)
-- **New review.** Resolve the actual target base and head, inspect repository guidance, and start a record outside the checkout. Use Git objects or an isolated checkout to preserve dirty work. For multiple repositories or unsupported comparisons, record each baseline and the integration boundary. [Review commands](references/quickstart.md) · [Multi-repository checkpoints](references/checkpoint-records.md)
+## Lead workflow
+
+**Resume** from the prior report. For a saved run, use `check <run.json>` to locate open work. Refresh accepted criteria even at the same head. Preserve the prior verdict, reopen affected paths and consumers, and justify reused evidence. Changed revisions need a new inventory. [Reassessment](references/review-completion.md)
+
+**Start** from repository guidance and exact target base and head. Preserve dirty work with Git object reads or an isolated checkout. Record each comparison and integration boundary for [multiple repositories](references/checkpoint-records.md).
 
 ```bash
-python3 <skill-dir>/scripts/review_run.py start --repo <checkout> --base <target-base> --head <head> --output <new-review-folder>
+python3 <skill-dir>/scripts/review_run.py start --repo <checkout> --base <target-base> --head <head> --output <new-folder-outside-checkout>
 ```
 
-Keep the current or designated lead. Start captures project model preferences. Consult the shared policy for overrides or bounded delegation, and the run record for optional diagnostics. [Model preferences](../document-feature-design/references/model-policy.md) · [Diagnostics](references/run-record.md)
+Keep the designated lead. Use [saved preferences](../document-feature-design/references/model-policy.md) for assignments. [Diagnostics](references/run-record.md) are optional.
 
-## Investigate and record
+## Verify behavior
 
-Read linked requirements and material PR discussions. Retain the criteria, authority and revision or content snapshot. Trace before/after behavior through changed paths and relevant unchanged consumers. Reuse an applicable design by reference. Record a small context gap in the review, or use the companion skill for a material architecture gap. [Source and validation rules](references/review-foundations.md) · [Architecture discovery and integration](references/full-review-workflow.md)
+Read linked requirements and material discussions. Pin authority and content. Reuse applicable designs. Record small gaps locally and use the companion design skill for material gaps. [Architecture and delegation](references/full-review-workflow.md)
 
-Use `assess` to record the depth and validation choice. Mechanical volume alone can receive a standard review. Substantial interactions, consequential uncertainty or an explicit deep request require a primary investigation and a separate challenge for each critical boundary. Verify challenges against source and disclose independence limits. [Deep investigation](references/behavioral-depth.md)
+Trace a supported input from caller to observable result at base and head. Test the strongest alternative explanation against the actual guards, unchanged consumers or a control. Distinguish introduced defects, pre-existing issues and uncertain intent. [Sources and validation](references/review-foundations.md)
 
-Save evidence after each verified pass. Use `record` for individual paths or integration, and `checkpoint` for batches. Give each reviewed path a locator and conclusion. Preserve unread regions and unresolved questions as gaps.
+Use [assess](references/quickstart.md) for depth and validation. Mechanical volume alone permits standard review. Substantial interactions, consequential uncertainty or an explicit deep request require [primary and separate challenge passes](references/behavioral-depth.md) per critical boundary. Verify both and disclose independence limits.
 
-## Deliver
-
-Verify each finding's trigger, reachable consequence and location. Reconcile the full inventory and integration coverage, refresh material criteria and remote PR revisions where available, and distinguish existing tests from independent checks. Fill the report before packaging it.
+Save each verified pass with `record` or a batch `checkpoint`. Map each path to a locator and conclusion. Reconcile integration, unread regions and unresolved questions. Refresh material criteria and remote revisions where available. Fill the report before packaging.
 
 ```bash
 python3 <skill-dir>/scripts/review_run.py finish <review-folder>/run.json
 ```
 
-Link the verified report. If evidence is missing, deliver the supported findings with the exact coverage limit. The archive check verifies record structure and evidence links. The lead owns the verdict. [Partial reviews and delivery](references/durable-delivery.md)
+Give each finding's trigger, consequence and location, or state that no defects were found within the verified scope. Link the verified report, distinguishing existing tests from independent checks. If blocked, finish unaffected work and state exactly what remains unverified. [Partial reviews and delivery](references/durable-delivery.md)

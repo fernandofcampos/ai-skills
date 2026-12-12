@@ -57,6 +57,62 @@ class LifecycleCases(unittest.TestCase):
         self.cli('finish', str(self.record), '--output', str(self.output), ok=False)
         self.assertFalse(self.output.exists())
 
+    def test_check_samples_open_paths_without_changing_coverage(self):
+        for i in range(6):
+            (self.repo / f'client-{i}.py').write_text(f'client = {i}\n')
+        head = self.commit('Add consumers')
+        target = self.root / 'many'
+        self.cli('start', '--repo', str(self.repo), '--base', self.base, '--head', head, '--output', str(target))
+        record = target / 'run.json'
+        self.cli('record', str(record), '--path', 'logic.py', '--unit', 'R1', '--status', 'partial')
+        self.cli('record', str(record), '--path', 'client-0.py', '--status', 'excluded', '--notes', 'Outside scope')
+        before = record.read_bytes()
+        result = self.cli('check', str(record), '--require-complete', ok=False)
+        self.assertIn('0/7 reviewed, integration=unreviewed', result.stdout)
+        self.assertIn("partial=1: ['logic.py']", result.stdout)
+        self.assertIn("excluded=1: ['client-0.py']", result.stdout)
+        self.assertIn("unreviewed=5: ['client-1.py', 'client-2.py', 'client-3.py'] (+2 more)", result.stdout)
+        self.assertNotIn('client-4.py', result.stdout)
+        self.assertEqual(record.read_bytes(), before)
+
+    def test_new_runs_match_manual_policy_and_resume_with_saved_astra_version(self):
+        template = Path(review_run.__file__).resolve().parents[1] / 'assets/run-record-template.json'
+        data = self.load()
+        self.assertEqual(data['model_policy'], json.loads(template.read_text())['model_policy'])
+        self.assertEqual(data['model_policy']['defaults']['lead'], {'model': 'gpt-6.3-astra', 'effort': 'high'})
+        data['model_policy']['defaults']['lead'].update(model='gpt-6.2-astra', effort='medium')
+        self.save(data)
+        before = self.record.read_bytes()
+        assignment = self.root / 'lead.json'
+        request = dict(agent='lead', model='gpt-6.3-astra', effort='high', configuration_source='test invocation')
+        assignment.write_text(json.dumps(request))
+        def route(*args):
+            return json.loads(self.cli('route', '--input', str(assignment), *args).stdout)
+        self.assertTrue(route()['preference_confirmed'])
+        saved = route('--run', str(self.record))
+        self.assertEqual((saved['preferred_model'], saved['preferred_effort']), ('gpt-6.2-astra', 'medium'))
+        self.assertFalse(saved['preference_confirmed'])
+        assignment.write_text(json.dumps(dict(request, model='gpt-6.2-astra', effort='medium')))
+        self.assertTrue(route('--run', str(self.record))['preference_confirmed'])
+        self.assertEqual(self.record.read_bytes(), before)
+
+    def test_saved_medium_effort_survives_upgrade_for_all_roles(self):
+        data = self.load()
+        for settings in data['model_policy']['defaults'].values():
+            settings['effort'] = 'medium'
+        self.save(data)
+        before = self.record.read_bytes()
+        assignment = self.root / 'assignment.json'
+        for role in ('lead', 'reviewer', 'documentation-author'):
+            with self.subTest(role=role):
+                model = 'gpt-6.3-astra' if role == 'lead' else 'gpt-6.2-sol'
+                assignment.write_text(json.dumps(dict(agent='lead', role=role, model=model,
+                                                       effort='medium', configuration_source='test invocation')))
+                result = json.loads(self.cli('route', '--run', str(self.record), '--input', str(assignment)).stdout)
+                self.assertEqual(result['preferred_effort'], 'medium')
+                self.assertTrue(result['preference_confirmed'])
+        self.assertEqual(self.record.read_bytes(), before)
+
     def test_unknown_model_and_absent_timing_do_not_block_complete_review(self):
         self.complete()
         before = self.record.read_bytes()
@@ -72,7 +128,7 @@ class LifecycleCases(unittest.TestCase):
         self.record = self.run_dir / 'run.json'
         self.complete()
         end = dict(id='end', expected_revision=self.load()['revision'], actor='lead', note='Review completed',
-            assessment=dict(lead=dict(id='lead', selection='current', model='gpt-6.2-astra', effort='medium',
+            assessment=dict(lead=dict(id='lead', selection='current', model='gpt-6.3-astra', effort='high',
                                      configuration_source='Test invocation', evidence_kind='invocation')),
             events=[dict(phase='review', state='complete', note='Verified pass saved')],
             milestones=[dict(name='lead_complete')])
@@ -117,14 +173,14 @@ class LifecycleCases(unittest.TestCase):
         self.assertFalse(target.exists())
 
     def test_project_preferences_are_captured_once_and_explicit_policy_wins(self):
-        policy = {'schema_version': 1, 'models': {'lead': {'model': 'project-model', 'effort': 'high'}}}
+        policy = {'schema_version': 1, 'models': {'lead': {'model': 'project-model', 'effort': 'medium'}}}
         (self.repo / '.ai-skills.json').write_text(json.dumps(policy))
         target = self.root / 'configured'
         self.cli('start', '--repo', str(self.repo), '--base', self.base, '--head', self.head, '--output', str(target))
         saved = json.loads((target / 'run.json').read_text())['model_policy']
-        self.assertEqual(review_policy.preferred_configuration({}, saved), ('project-model', 'high'))
+        self.assertEqual(review_policy.preferred_configuration({}, saved), ('project-model', 'medium'))
         (self.repo / '.ai-skills.json').unlink()
-        self.assertEqual(review_policy.preferred_configuration({}, saved), ('project-model', 'high'))
+        self.assertEqual(review_policy.preferred_configuration({}, saved), ('project-model', 'medium'))
         explicit = self.root / 'explicit.json'
         explicit.write_text(json.dumps({'schema_version': 1, 'models': {}}))
         self.assertEqual(review_policy.load_policy(self.repo, explicit)['source'], str(explicit.resolve()))
@@ -145,7 +201,7 @@ class LifecycleCases(unittest.TestCase):
         policy_file.unlink()
         with patch.dict(review_policy.DEFAULTS, reviewer={'model': 'future-reviewer', 'effort': 'low'}):
             self.assertEqual(review_policy.preferences(snapshot['model_policy'])['reviewer'],
-                             {'model': 'gpt-6.2-sol', 'effort': 'medium'})
+                             {'model': 'gpt-6.2-sol', 'effort': 'high'})
         snapshot['lead']['user_override'] = dict(authority='explicit_user', model='chosen-lead',
                                                  effort='low', source='Direct user request')
         record.write_text(json.dumps(snapshot))

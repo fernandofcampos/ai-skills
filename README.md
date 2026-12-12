@@ -37,11 +37,15 @@ Use $review-large-pr to review https://github.com/OWNER/REPO/pull/123.
 Use $document-feature-design to document the feature in this repository.
 ```
 
-The skills keep the current lead. When choosing a model for a new assignment,
-the package prefers GPT-6.2 Astra at medium effort for the lead and GPT-6.2 Sol
-at medium effort for a bounded reviewer or documentation author. Direct user
-choices and per-role project settings take precedence. The host controls the
-actual model. [Shared model policy](document-feature-design/references/model-policy.md)
+Both skills keep the current lead. New assignments prefer **high reasoning effort**
+for all three roles. Leads use GPT-6.3 Astra for integration, findings and design
+decisions. Bounded reviewers and documentation authors use GPT-6.2 Sol.
+A direct user choice overrides the project's per-role settings, which override
+these defaults. [Shared model policy](document-feature-design/references/model-policy.md)
+
+The helpers report preferences. To run the lead with these settings, select
+GPT-6.3 Astra and high reasoning effort in [Codex](https://developers.openai.com/codex/models).
+Existing review records keep their saved models and effort, including medium.
 
 ## Review commands
 
@@ -67,10 +71,10 @@ These commands do not fetch refs, run the review, install dependencies or publis
 `start` saves the skill defaults and any overrides from the repository's
 `.ai-skills.json`. To resolve a later assignment, use
 `route --run <run.json> --input <assignment.json>`. It returns the preferred model
-and effort for the specified role. Earlier schema-1 and schema-2 runs retain their
-historical defaults and recorded overrides. Update both installed skill folders together.
+and effort for the specified role. Update both installed skill folders together.
 
-`check --require-complete` checks substantive review evidence. Add
+Use `check <run.json>` to resume with a short summary of file coverage, integration
+and outstanding work. `check <run.json> --require-complete` requires complete review records. Add
 `--require-diagnostics` for an audit of timing and model observations.
 
 ## Examples and evaluation
