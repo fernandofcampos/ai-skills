@@ -44,7 +44,7 @@ class CheckpointCases(unittest.TestCase):
             coverage=[dict(id='service', **{'import': 'coverage.json'})],
             assessment=dict(mode='light', selection_reason='Bounded limit change',
                 depth=dict(level='standard', reason='Actual consumer traced'),
-                lead=dict(id='lead', selection='current', model='gpt-6.3-astra', effort='medium',
+                lead=dict(id='lead', selection='current', model='gpt-6.3-astra', effort='high',
                           configuration_source='test invocation', evidence_kind='invocation')),
             environments=[dict(id='source', status='source_only', purpose='Inspect limit consumer',
                                reason='Source trace resolves exact constant behavior', runtime=None, evidence=[])]))

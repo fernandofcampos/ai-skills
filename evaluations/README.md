@@ -38,8 +38,9 @@ arm and invoke the requested skill. Record the package revision for each arm.
 For follow-up, provide the same supplied prior review in both arms.
 
 Hold model, effort, tools and task budget constant within each case and record them.
-For the GPT-6.3 migration, run both skill revisions with `gpt-6.3-astra` at
-`medium` effort to isolate the package change. Record the requested configuration
+To evaluate the current lead defaults, run both skill revisions with
+`gpt-6.3-astra` at `high` effort. For reviewer or author comparisons, use
+`gpt-6.2-sol` at `high` in both arms. Record the requested configuration
 and any available runtime evidence separately. The helper's preferred model
 cannot establish which model executed a task. For another model or effort, run
 a separate matched pair. Refresh each workspace from the same packet, preserve

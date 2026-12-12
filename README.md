@@ -37,16 +37,15 @@ Use $review-large-pr to review https://github.com/OWNER/REPO/pull/123.
 Use $document-feature-design to document the feature in this repository.
 ```
 
-Both skills keep the current lead. When a new lead can be selected, they prefer
-**GPT-6.3 Astra at medium effort** for integration, findings and design decisions.
-Bounded reviewers and documentation authors still default to GPT-6.2 Sol at medium
-effort. A direct user choice overrides the project's per-role settings, which
-override these defaults. [Shared model policy](document-feature-design/references/model-policy.md)
+Both skills keep the current lead. New assignments prefer **high reasoning effort**
+for all three roles. Leads use GPT-6.3 Astra for integration, findings and design
+decisions. Bounded reviewers and documentation authors use GPT-6.2 Sol.
+A direct user choice overrides the project's per-role settings, which override
+these defaults. [Shared model policy](document-feature-design/references/model-policy.md)
 
-The helpers report preferences. To run with Astra, select GPT-6.3 Astra in
-[Codex](https://developers.openai.com/codex/models) or start a supported CLI with
-`codex -m gpt-6.3-astra`. Existing review records keep their saved preferences,
-including GPT-6.2 Astra.
+The helpers report preferences. To run the lead with these settings, select
+GPT-6.3 Astra and high reasoning effort in [Codex](https://developers.openai.com/codex/models).
+Existing review records keep their saved models and effort, including medium.
 
 ## Review commands
 

@@ -6,30 +6,28 @@ Both skills keep the current or designated lead. Preferences help choose a model
 
 | Role | Preferred Codex model | Reasoning effort | Assignment |
 | --- | --- | --- | --- |
-| Lead | `gpt-6.3-astra` | `medium` | Resolve competing evidence, verify cross-component behavior and own the verdict or design decision record. |
-| Reviewer | `gpt-6.2-sol` | `medium` | Investigate one bounded contract or challenge an assumption against pinned sources. |
-| Documentation author | `gpt-6.2-sol` | `medium` | Draft or update an artifact from identified sources and return it for verification. |
+| Lead | `gpt-6.3-astra` | `high` | Resolve competing evidence, verify cross-component behavior and own the verdict or design decision record. |
+| Reviewer | `gpt-6.2-sol` | `high` | Investigate one bounded contract or challenge an assumption against pinned sources. |
+| Documentation author | `gpt-6.2-sol` | `high` | Draft or update an artifact from identified sources and return it for verification. |
 
-Keep decisions that depend on several components with the lead. A worker needs a question it can answer from its assigned sources while the lead continues useful work. For a narrow follow-up or a short ADR, the lead can usually finish directly. If conflicting explanations survive a focused check, consider higher effort for that decision. If evidence is missing, seek the source or state the gap.
-
-The [GPT-6.3 migration guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra) supports retaining the existing effort. The table expresses preferences for ordinary assignments. It never activates a different host mode or changes an active session.
+Keep decisions that depend on several components with the lead. A worker needs a question it can answer from its assigned sources while the lead continues useful work. For a narrow follow-up or a short ADR, the lead can usually finish directly. Reserve `xhigh` for particularly difficult investigations where competing explanations survive a focused check. If evidence is missing, seek the source or state the gap.
 
 ## Choose settings once
 
-A direct user choice takes precedence over the project setting for that role, which takes precedence over the table. Use the destination project's `.ai-skills.json` or an explicitly supplied policy file. Set just the roles the project wants to override. For example, a project can request greater effort for its reviewers.
+A direct user choice takes precedence over the project setting for that role, which takes precedence over the table. Use the destination project's `.ai-skills.json` or an explicitly supplied policy file. Set just the roles the project wants to override. For example, a project can use medium effort for routine reviewer assignments.
 
 ```json
 {
   "schema_version": 1,
   "models": {
-    "reviewer": {"model": "gpt-6.2-sol", "effort": "high"}
+    "reviewer": {"model": "gpt-6.2-sol", "effort": "medium"}
   }
 }
 ```
 
 The other role keys are `lead` and `documentation_author`. Each entry requires nonempty `model` and `effort` strings. The routing input spells the author role `documentation-author`. The helper accepts other model names for projects with different runtime catalogs. Resolve an invalid policy explicitly.
 
-`review_run.py start` captures the skill defaults and the project settings, source and file hash. On resumption use that snapshot. `route --run <run.json> --input <request.json>` resolves a role using the saved settings. A saved GPT-6.2 Astra default stays in effect for that run. Records predating captured defaults use the original GPT-6 Astra and GPT-6.1 Sol preferences for roles without overrides. For standalone design work, read the project file once when present. For several repositories, use the designated delivery project or explicit policy.
+`review_run.py start` captures the skill defaults and the project settings, source and file hash. On resumption use that snapshot. `route --run <run.json> --input <request.json>` resolves a role using the saved settings. Saved defaults, including GPT-6.2 Astra or medium effort, stay in effect for that run. Records predating captured defaults use the original GPT-6 Astra and GPT-6.1 Sol preferences for roles without overrides. For standalone design work, read the project file once when present. For several repositories, use the designated delivery project or explicit policy.
 
 ## Assign and verify work
 
